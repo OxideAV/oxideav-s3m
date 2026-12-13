@@ -756,8 +756,8 @@ mod tests {
         let bytes = build_min_header(settings);
         let h = parse_header(&bytes).unwrap();
         assert!(!h.muted[0], "channel 0 (type 0x00) must not be muted");
-        for slot in 1..CHANNEL_COUNT {
-            assert!(h.muted[slot], "unused slot {slot} must report muted");
+        for (slot, &muted) in h.muted.iter().enumerate().skip(1) {
+            assert!(muted, "unused slot {slot} must report muted");
         }
     }
 

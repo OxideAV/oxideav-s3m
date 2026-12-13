@@ -199,9 +199,9 @@ fn samples_and_patterns_parse() {
     assert_eq!(patterns.len(), 1);
     assert_eq!(patterns[0].rows.len(), 64);
     // First four rows trigger a note on channel 0.
-    for r in 0..4 {
-        assert_ne!(patterns[0].rows[r][0].note, 0xFF);
-        assert_eq!(patterns[0].rows[r][0].instrument, 1);
+    for row in &patterns[0].rows[..4] {
+        assert_ne!(row[0].note, 0xFF);
+        assert_eq!(row[0].instrument, 1);
     }
 }
 
@@ -1985,25 +1985,25 @@ fn pan_stereo_no_block_uses_left_or_right_bank_default() {
     let bytes = build_pan_header_module(true, 10, None);
     let h = parse_header(&bytes).unwrap();
     // Slots 0..=7 are configured as channel type 0..=7 → "left bank" → 3.
-    for i in 0..8 {
+    for (i, &pan) in h.pans[..8].iter().enumerate() {
         assert_eq!(
-            h.pans[i], 0x03,
+            pan, 0x03,
             "stereo-no-block channel {i} (slot {}) should fall back to 0x03 (left default)",
             i
         );
     }
     // Slots 8..=9 are channel type 8..=9 → "right bank" → C.
-    for i in 8..10 {
+    for (i, &pan) in h.pans[..10].iter().enumerate().skip(8) {
         assert_eq!(
-            h.pans[i], 0x0C,
+            pan, 0x0C,
             "stereo-no-block channel {i} (slot {}) should fall back to 0x0C (right default)",
             i
         );
     }
     // Disabled slots (10..=31): centre value (no PCM output mapped).
-    for i in 10..32 {
+    for (i, &pan) in h.pans.iter().enumerate().skip(10) {
         assert_eq!(
-            h.pans[i], 0x08,
+            pan, 0x08,
             "stereo-no-block disabled channel {i} should report centre 0x08"
         );
     }
@@ -2015,11 +2015,11 @@ fn pan_mono_no_block_centres_every_channel_at_seven() {
     // — active and disabled alike — must be the mono default 7 per spec.
     let bytes = build_pan_header_module(false, 10, None);
     let h = parse_header(&bytes).unwrap();
-    for i in 0..32 {
+    for (i, &pan) in h.pans.iter().enumerate() {
         assert_eq!(
-            h.pans[i], 0x07,
+            pan, 0x07,
             "mono-no-block channel {i} should be centre 0x07 (got {:#x})",
-            h.pans[i]
+            pan
         );
     }
 }
@@ -2033,15 +2033,15 @@ fn pan_stereo_block_bit5_clear_uses_bank_default_not_eight() {
     let block = [0u8; 32]; // bit 5 clear everywhere
     let bytes = build_pan_header_module(true, 10, Some(&block));
     let h = parse_header(&bytes).unwrap();
-    for i in 0..8 {
+    for (i, &pan) in h.pans[..8].iter().enumerate() {
         assert_eq!(
-            h.pans[i], 0x03,
+            pan, 0x03,
             "stereo-block-bit5-clear channel {i} (left bank) should be 0x03"
         );
     }
-    for i in 8..10 {
+    for (i, &pan) in h.pans[..10].iter().enumerate().skip(8) {
         assert_eq!(
-            h.pans[i], 0x0C,
+            pan, 0x0C,
             "stereo-block-bit5-clear channel {i} (right bank) should be 0x0C"
         );
     }
@@ -2060,9 +2060,9 @@ fn pan_stereo_block_bit5_set_honours_explicit_pan_value() {
     }
     let bytes = build_pan_header_module(true, 10, Some(&block));
     let h = parse_header(&bytes).unwrap();
-    for i in 0..32 {
+    for (i, &pan) in h.pans.iter().enumerate() {
         assert_eq!(
-            h.pans[i],
+            pan,
             (i as u8) & 0x0F,
             "explicit-pan channel {i} must equal the low nibble of the pan byte"
         );
@@ -2082,11 +2082,11 @@ fn pan_mono_override_beats_explicit_pan_byte() {
     }
     let bytes = build_pan_header_module(false, 10, Some(&block));
     let h = parse_header(&bytes).unwrap();
-    for i in 0..32 {
+    for (i, &pan) in h.pans.iter().enumerate() {
         assert_eq!(
-            h.pans[i], 0x07,
+            pan, 0x07,
             "mono-override channel {i} must be 0x07 (got {:#x})",
-            h.pans[i]
+            pan
         );
     }
 }
