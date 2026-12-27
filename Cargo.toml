@@ -14,4 +14,4 @@ keywords = ["multimedia", "audio", "tracker", "s3m", "scream"]
 categories = ["multimedia::audio"]
 
 [dependencies]
-oxideav-core = "0.1"
+oxideav-core = "0.3"
